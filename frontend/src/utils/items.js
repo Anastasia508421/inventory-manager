@@ -33,9 +33,11 @@ export const sortItems = (items, sortBy, sortDirection) => {
   });
 };
 
-// formatam valorile numerice
+// formatam valorile monetare in lei
 export const formatValue = (value) => {
   return new Intl.NumberFormat('ro-RO', {
+    style: 'currency',
+    currency: 'RON',
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(value);

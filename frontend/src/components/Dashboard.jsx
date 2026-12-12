@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { FiPackage, FiCreditCard, FiLayers, FiStar } from 'react-icons/fi';
 import { getItems } from '../services/itemsApi';
+import { formatValue } from '../utils/items';
 
 const Dashboard = () => {
   // starea inventarului
@@ -32,10 +33,7 @@ const Dashboard = () => {
   const valuableItems = items.filter((item) => item.value > 500).length;
 
   // formatam valoarea totala
-  const formattedValue = new Intl.NumberFormat('ro-RO', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(totalValue);
+const formattedValue = formatValue(totalValue);
 
   // datele afisate in carduri
   const stats = [
