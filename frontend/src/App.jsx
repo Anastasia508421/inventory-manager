@@ -1,15 +1,33 @@
 
-// componenta principala a aplicatiei
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Layout from './components/Layout';
+import Dashboard from './components/Dashboard';
+import Inventory from './components/Inventory';
+
+// continut temporar pentru pagini
+const Page = ({ title }) => {
+  return (
+    <h1 className="text-3xl font-bold text-slate-800">
+      {title}
+    </h1>
+  );
+};
+
+// rutele aplicatiei
 const App = () => {
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
-      <h1 className="text-3xl font-bold text-blue-600">
-        Evidența inventarului
-      </h1>
-      <p className="mt-4 text-gray-600">
-        Aplicație pentru gestionarea inventarului personal.
-      </p>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Layout />}>
+         <Route index element={<Dashboard />} />
+          <Route path="inventory" element={<Inventory />} />
+          <Route path="inventory/new" element={<Page title="Adaugă obiect" />} />
+          <Route path="inventory/:id/edit" element={<Page title="Editează obiect" />} />
+          <Route path="reports" element={<Page title="Rapoarte" />} />
+          <Route path="*" element={<Page title="Pagina nu a fost găsită" />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 };
 
