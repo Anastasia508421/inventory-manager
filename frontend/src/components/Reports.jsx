@@ -1,0 +1,145 @@
+
+import { useState, useEffect } from 'react';
+import { FiPrinter, FiDownload } from 'react-icons/fi';
+import { getItems } from '../services/itemsApi';
+import { formatValue } from '../utils/items';
+import { API_URL } from '../config';
+
+const Reports = () => {
+  // starea inventarului
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // preluam obiectele de la server
+  useEffect(() => {
+    const loadItems = async () => {
+      try {
+        const data = await getItems();
+        setItems(data);
+      } catch {
+        setError('Raportul nu a putut fi încărcat.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadItems();
+  }, []);
+
+  return (
+    <div>
+      {/* antetul paginii */}
+      <div className="print:hidden">
+        <h1 className="text-3xl font-bold text-slate-800">
+          Rapoarte
+        </h1>
+
+        <p className="mt-2 text-slate-500">
+          Tipărește sau exportă raportul inventarului.
+        </p>
+      </div>
+
+      {/* mesajul de incarcare */}
+      {loading && (
+        <p className="mt-6 text-slate-500">
+          Se încarcă raportul...
+        </p>
+      )}
+
+      {/* mesajul de eroare */}
+      {error && (
+        <p
+          role="alert"
+          className="mt-6 rounded-lg bg-red-100 p-4 text-red-700"
+        >
+          {error}
+        </p>
+      )}
+
+      {!loading && !error && (
+        <>
+          {/* butoanele pentru tiparire si export */}
+          <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-blue-600 px-5 py-3 font-medium text-white hover:bg-blue-700"
+            >
+              <FiPrinter />
+              Tipărește raportul
+            </button>
+
+            <a
+              href={`${API_URL}/api/items/export.csv`}
+              className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-5 py-3 font-medium text-white hover:bg-green-700"
+            >
+              <FiDownload />
+              Export CSV
+            </a>
+          </div>
+
+          {/* raportul html */}
+          <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:mt-0 print:border-0 print:p-0 print:shadow-none">
+            <h2 className="mb-5 text-xl font-bold text-slate-800">
+              Raport inventar
+            </h2>
+
+            {/* mesajul pentru inventarul gol */}
+            {items.length === 0 && (
+              <p className="text-slate-500">
+                Nu există obiecte în inventar.
+              </p>
+            )}
+
+            {/* tabelul raportului */}
+            {items.length > 0 && (
+              <div className="overflow-x-auto print:overflow-visible">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-100 text-slate-600">
+                    <tr>
+                      <th scope="col" className="p-4">
+                        Denumire
+                      </th>
+
+                      <th scope="col" className="p-4">
+                        Număr de serie
+                      </th>
+
+                      <th scope="col" className="p-4 text-right">
+                        Valoare
+                      </th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {items.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="border-b border-slate-200"
+                      >
+                        <td className="p-4 font-medium">
+                          {item.name}
+                        </td>
+
+                        <td className="p-4">
+                          {item.serialNumber}
+                        </td>
+
+                        <td className="p-4 text-right">
+                          {formatValue(item.value)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
+
+export default Reports;

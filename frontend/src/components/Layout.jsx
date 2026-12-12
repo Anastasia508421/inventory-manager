@@ -1,24 +1,45 @@
 
 import { NavLink, Outlet } from 'react-router-dom';
-import { FiGrid, FiPackage, FiPlusCircle, FiFileText } from 'react-icons/fi';
+import {
+  FiGrid,
+  FiPackage,
+  FiPlusCircle,
+  FiFileText,
+} from 'react-icons/fi';
 
 // optiunile din meniul lateral
 const menuItems = [
-  { path: '/', name: 'Panou principal', icon: FiGrid },
-  { path: '/inventory', name: 'Inventar', icon: FiPackage },
-  { path: '/inventory/new', name: 'Adaugă obiect', icon: FiPlusCircle },
-  { path: '/reports', name: 'Rapoarte', icon: FiFileText },
+  {
+    path: '/',
+    name: 'Panou principal',
+    icon: FiGrid,
+  },
+  {
+    path: '/inventory',
+    name: 'Inventar',
+    icon: FiPackage,
+  },
+  {
+    path: '/inventory/new',
+    name: 'Adaugă obiect',
+    icon: FiPlusCircle,
+  },
+  {
+    path: '/reports',
+    name: 'Rapoarte',
+    icon: FiFileText,
+  },
 ];
 
 // structura principala a paginilor
 const Layout = () => {
   return (
-    <div className="min-h-screen bg-slate-100 md:flex">
-
+    <div className="min-h-screen bg-slate-100 md:flex print:block print:min-h-0 print:bg-white">
       {/* meniul lateral */}
-      <aside className="bg-slate-800 p-5 text-white md:w-64 md:shrink-0">
+      <aside className="bg-slate-800 p-5 text-white md:w-64 md:shrink-0 print:hidden">
         <div className="mb-8 flex items-center gap-3">
           <FiPackage className="text-3xl text-blue-400" />
+
           <span className="text-xl font-bold">
             Inventory Manager
           </span>
@@ -46,10 +67,9 @@ const Layout = () => {
       </aside>
 
       {/* continutul paginii selectate */}
-      <main className="min-w-0 flex-1 p-6">
+      <main className="min-w-0 flex-1 p-6 print:p-0">
         <Outlet />
       </main>
-
     </div>
   );
 };

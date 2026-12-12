@@ -4,8 +4,9 @@ import Layout from './components/Layout';
 import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
 import ItemForm from './components/ItemForm';
+import Reports from './components/Reports';
 
-// continut temporar pentru pagini
+// pagina pentru rutele inexistente
 const Page = ({ title }) => {
   return (
     <h1 className="text-3xl font-bold text-slate-800">
@@ -22,15 +23,24 @@ const App = () => {
         <Route path="/" element={<Layout />}>
           <Route index element={<Dashboard />} />
 
-          <Route path="inventory" element={<Inventory />} />
+          <Route
+            path="inventory"
+            element={<Inventory />}
+          />
 
-          <Route path="inventory/new" element={<ItemForm />} />
+          <Route
+            path="inventory/new"
+            element={<ItemForm />}
+          />
 
-          <Route path="inventory/:id/edit" element={<ItemForm />} />
+          <Route
+            path="inventory/:id/edit"
+            element={<ItemForm />}
+          />
 
           <Route
             path="reports"
-            element={<Page title="Rapoarte" />}
+            element={<Reports />}
           />
 
           <Route
