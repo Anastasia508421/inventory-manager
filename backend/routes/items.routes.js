@@ -1,19 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const itemsService = require('../services/items.service');
-const validateItem = require('../middleware/validateItem');
+const { validateId, validateItem } = require('../middleware/validateItem');
 
-// GET /api/items - returnează toate obiectele
+// GET /api/items
 router.get('/', async (req, res, next) => {
   try {
     const items = await itemsService.getAllItems();
-    res.status(200).json(items);
+    res.status(200).json({ success: true, data: items });
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/items/export.csv - descarcă inventarul în format CSV
+// GET /api/items/export.csv
 router.get('/export.csv', async (req, res, next) => {
   try {
     const items = await itemsService.getAllItems();
@@ -35,28 +35,28 @@ router.get('/export.csv', async (req, res, next) => {
   }
 });
 
-// POST /api/items - adaugă un obiect nou
+// POST /api/items
 router.post('/', validateItem, async (req, res, next) => {
   try {
     const created = await itemsService.createItem(req.body);
-    res.status(201).json(created);
+    res.status(201).json({ success: true, data: created });
   } catch (err) {
     next(err);
   }
 });
 
-// PUT /api/items/:id - editează un obiect existent
-router.put('/:id', validateItem, async (req, res, next) => {
+// PUT /api/items/:id
+router.put('/:id', validateId, validateItem, async (req, res, next) => {
   try {
     const updated = await itemsService.updateItem(req.params.id, req.body);
-    res.status(200).json(updated);
+    res.status(200).json({ success: true, data: updated });
   } catch (err) {
     next(err);
   }
 });
 
-// DELETE /api/items/:id - șterge un obiect
-router.delete('/:id', async (req, res, next) => {
+// DELETE /api/items/:id
+router.delete('/:id', validateId, async (req, res, next) => {
   try {
     await itemsService.deleteItem(req.params.id);
     res.status(204).send();

@@ -1,27 +1,55 @@
+function validateId(req, res, next) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({
+      success: false,
+      message: 'ID-ul trebuie să fie un număr întreg pozitiv.'
+    });
+  }
+  next();
+}
+
+function isValidCalendarDate(dateString) {
+  if (typeof dateString !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+    return false;
+  }
+  const [year, month, day] = dateString.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 function validateItem(req, res, next) {
   const { name, serialNumber, value, category, purchaseDate } = req.body;
 
   if (!name || typeof name !== 'string' || name.trim() === '') {
-    return res.status(400).json({ error: 'Numele obiectului este obligatoriu.' });
+    return res.status(400).json({ success: false, message: 'Numele obiectului este obligatoriu.' });
   }
 
   if (!serialNumber || typeof serialNumber !== 'string' || serialNumber.trim() === '') {
-    return res.status(400).json({ error: 'Numărul de serie este obligatoriu.' });
+    return res.status(400).json({ success: false, message: 'Numărul de serie este obligatoriu.' });
   }
 
-  if (value === undefined || value === null || isNaN(Number(value)) || Number(value) < 0) {
-    return res.status(400).json({ error: 'Valoarea trebuie să fie un număr pozitiv.' });
+  const numValue = Number(value);
+  if (value === undefined || value === null || typeof value === 'boolean' || !Number.isFinite(numValue) || numValue < 0) {
+    return res.status(400).json({ success: false, message: 'Valoarea trebuie să fie un număr finit, mai mare sau egal cu 0.' });
   }
 
   if (!category || typeof category !== 'string' || category.trim() === '') {
-    return res.status(400).json({ error: 'Categoria este obligatorie.' });
+    return res.status(400).json({ success: false, message: 'Categoria este obligatorie.' });
   }
 
-  if (!purchaseDate || typeof purchaseDate !== 'string' || purchaseDate.trim() === '') {
-    return res.status(400).json({ error: 'Data achiziției este obligatorie.' });
+  if (!isValidCalendarDate(purchaseDate)) {
+    return res.status(400).json({ success: false, message: 'Data achiziției trebuie să fie validă, în format YYYY-MM-DD.' });
   }
 
   next();
 }
 
-module.exports = validateItem;
+module.exports = {
+  validateId,
+  validateItem
+};
