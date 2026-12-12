@@ -229,110 +229,121 @@ const Inventory = () => {
 
           {/* tabelul cu obiecte */}
           {!invalidRange && visibleItems.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-100 text-slate-600">
-                  <tr>
-                    <th scope="col" className="p-4">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('name')}
-                        className="cursor-pointer hover:text-blue-600"
-                      >
-                        Denumire {sortArrow('name')}
-                      </button>
-                    </th>
+            <>
+              <p className="mb-3 text-sm text-slate-500">
+                Obiectele cu valoarea peste 500 RON sunt evidențiate cu galben.
+              </p>
 
-                    <th scope="col" className="p-4">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('serialNumber')}
-                        className="cursor-pointer hover:text-blue-600"
-                      >
-                        Număr de serie {sortArrow('serialNumber')}
-                      </button>
-                    </th>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-100 text-slate-600">
+                    <tr>
+                      <th scope="col" className="p-4">
+                        <button
+                          type="button"
+                          onClick={() => handleSort('name')}
+                          className="cursor-pointer hover:text-blue-600"
+                        >
+                          Denumire {sortArrow('name')}
+                        </button>
+                      </th>
 
-                    <th scope="col" className="p-4">
-                      Categorie
-                    </th>
+                      <th scope="col" className="p-4">
+                        <button
+                          type="button"
+                          onClick={() => handleSort('serialNumber')}
+                          className="cursor-pointer hover:text-blue-600"
+                        >
+                          Număr de serie {sortArrow('serialNumber')}
+                        </button>
+                      </th>
 
-                    <th scope="col" className="p-4">
-                      <button
-                        type="button"
-                        onClick={() => handleSort('value')}
-                        className="cursor-pointer hover:text-blue-600"
-                      >
-                        Valoare estimată {sortArrow('value')}
-                      </button>
-                    </th>
+                      <th scope="col" className="p-4">
+                        Categorie
+                      </th>
 
-                    <th scope="col" className="p-4">
-                      Data achiziției
-                    </th>
+                      <th scope="col" className="p-4">
+                        <button
+                          type="button"
+                          onClick={() => handleSort('value')}
+                          className="cursor-pointer hover:text-blue-600"
+                        >
+                          Valoare estimată {sortArrow('value')}
+                        </button>
+                      </th>
 
-                    <th scope="col" className="p-4">
-                      Acțiuni
-                    </th>
-                  </tr>
-                </thead>
+                      <th scope="col" className="p-4">
+                        Data achiziției
+                      </th>
 
-                <tbody>
-                  {visibleItems.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="border-b border-slate-200 hover:bg-slate-50"
-                    >
-                      <td className="p-4 font-medium text-slate-800">
-                        {item.name}
-                      </td>
-
-                      <td className="p-4 text-slate-600">
-                        {item.serialNumber}
-                      </td>
-
-                      <td className="p-4">
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">
-                          {item.category}
-                        </span>
-                      </td>
-
-                      <td className="p-4 font-medium">
-                        {formatValue(item.value)}
-                      </td>
-
-                      <td className="p-4 text-slate-600">
-                        {item.purchaseDate}
-                      </td>
-
-                      {/* actiunile disponibile pentru fiecare obiect */}
-                      <td className="p-4">
-                        <div className="flex flex-wrap gap-2">
-                          <Link
-                            to={`/inventory/${item.id}/edit`}
-                            aria-label={`Editează ${item.name}`}
-                            className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-blue-600 hover:bg-blue-100"
-                          >
-                            <FiEdit2 />
-                            Editează
-                          </Link>
-
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteRequest(item)}
-                            aria-label={`Șterge ${item.name}`}
-                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-red-600 hover:bg-red-100"
-                          >
-                            <FiTrash2 />
-                            Șterge
-                          </button>
-                        </div>
-                      </td>
+                      <th scope="col" className="p-4">
+                        Acțiuni
+                      </th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+
+                  <tbody>
+                    {visibleItems.map((item) => (
+                      // evidentiem obiectele cu valoarea peste 500 ron
+                      <tr
+                        key={item.id}
+                        className={`border-b border-slate-200 ${
+                          item.value > 500
+                            ? 'bg-amber-100'
+                            : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <td className="p-4 font-medium text-slate-800">
+                          {item.name}
+                        </td>
+
+                        <td className="p-4 text-slate-600">
+                          {item.serialNumber}
+                        </td>
+
+                        <td className="p-4">
+                          <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">
+                            {item.category}
+                          </span>
+                        </td>
+
+                        <td className="p-4 font-medium">
+                          {formatValue(item.value)}
+                        </td>
+
+                        <td className="p-4 text-slate-600">
+                          {item.purchaseDate}
+                        </td>
+
+                        {/* actiunile disponibile pentru fiecare obiect */}
+                        <td className="p-4">
+                          <div className="flex flex-wrap gap-2">
+                            <Link
+                              to={`/inventory/${item.id}/edit`}
+                              aria-label={`Editează ${item.name}`}
+                              className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-blue-600 hover:bg-blue-100"
+                            >
+                              <FiEdit2 />
+                              Editează
+                            </Link>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteRequest(item)}
+                              aria-label={`Șterge ${item.name}`}
+                              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-red-600 hover:bg-red-100"
+                            >
+                              <FiTrash2 />
+                              Șterge
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {/* afisam numarul de obiecte si totalul */}
