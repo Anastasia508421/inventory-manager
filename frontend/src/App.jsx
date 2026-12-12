@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
 import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
+import ItemForm from './components/ItemForm';
 
 // continut temporar pentru pagini
 const Page = ({ title }) => {
@@ -19,12 +20,23 @@ const App = () => {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Layout />}>
-         <Route index element={<Dashboard />} />
+          <Route index element={<Dashboard />} />
+
           <Route path="inventory" element={<Inventory />} />
-          <Route path="inventory/new" element={<Page title="Adaugă obiect" />} />
-          <Route path="inventory/:id/edit" element={<Page title="Editează obiect" />} />
-          <Route path="reports" element={<Page title="Rapoarte" />} />
-          <Route path="*" element={<Page title="Pagina nu a fost găsită" />} />
+
+          <Route path="inventory/new" element={<ItemForm />} />
+
+          <Route path="inventory/:id/edit" element={<ItemForm />} />
+
+          <Route
+            path="reports"
+            element={<Page title="Rapoarte" />}
+          />
+
+          <Route
+            path="*"
+            element={<Page title="Pagina nu a fost găsită" />}
+          />
         </Route>
       </Routes>
     </BrowserRouter>

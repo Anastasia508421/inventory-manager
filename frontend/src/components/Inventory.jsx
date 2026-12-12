@@ -1,8 +1,10 @@
 
 import { useState, useEffect } from 'react';
-import { FiSearch } from 'react-icons/fi';
-import { getItems } from '../services/itemsApi';
+import { Link } from 'react-router-dom';
+import { FiSearch, FiEdit2, FiTrash2 } from 'react-icons/fi';
+import { getItems, deleteItem } from '../services/itemsApi';
 import { filterItems, sortItems, formatValue } from '../utils/items';
+import ConfirmDialog from './ConfirmDialog';
 
 const Inventory = () => {
   // starea inventarului
@@ -16,6 +18,11 @@ const Inventory = () => {
   const [maxValue, setMaxValue] = useState('');
   const [sortBy, setSortBy] = useState('name');
   const [sortDirection, setSortDirection] = useState('asc');
+
+  // starea operatiei de stergere
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   // preluam obiectele de la server
   useEffect(() => {
@@ -47,6 +54,48 @@ const Inventory = () => {
   const sortArrow = (column) => {
     if (sortBy !== column) return '↕';
     return sortDirection === 'asc' ? '↑' : '↓';
+  };
+
+  // selectam obiectul pentru stergere
+  const handleDeleteRequest = (item) => {
+    setDeleteError('');
+    setSelectedItem(item);
+  };
+
+  // anulam stergerea
+  const handleCancelDelete = () => {
+    if (!deleting) {
+      setSelectedItem(null);
+      setDeleteError('');
+    }
+  };
+
+  // stergem obiectul dupa confirmare
+  const handleConfirmDelete = async () => {
+    if (!selectedItem || deleting) {
+      return;
+    }
+
+    setDeleting(true);
+    setDeleteError('');
+
+    try {
+      await deleteItem(selectedItem.id);
+
+      // actualizam lista dupa stergerea din backend
+      setItems((prev) =>
+        prev.filter((item) => item.id !== selectedItem.id)
+      );
+
+      setSelectedItem(null);
+    } catch (err) {
+      setDeleteError(
+        err.response?.data?.message ||
+          'Obiectul nu a putut fi șters.'
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   // verificam intervalul de valori
@@ -81,7 +130,10 @@ const Inventory = () => {
 
       {/* mesajul de eroare */}
       {error && (
-        <p role="alert" className="mt-6 rounded-lg bg-red-100 p-4 text-red-700">
+        <p
+          role="alert"
+          className="mt-6 rounded-lg bg-red-100 p-4 text-red-700"
+        >
           {error}
         </p>
       )}
@@ -92,7 +144,10 @@ const Inventory = () => {
           {/* campurile de cautare si filtrare */}
           <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
             <div>
-              <label htmlFor="search" className="mb-2 block text-sm font-medium">
+              <label
+                htmlFor="search"
+                className="mb-2 block text-sm font-medium"
+              >
                 Caută obiecte
               </label>
 
@@ -111,7 +166,10 @@ const Inventory = () => {
             </div>
 
             <div>
-              <label htmlFor="minValue" className="mb-2 block text-sm font-medium">
+              <label
+                htmlFor="minValue"
+                className="mb-2 block text-sm font-medium"
+              >
                 Valoare minimă
               </label>
 
@@ -128,7 +186,10 @@ const Inventory = () => {
             </div>
 
             <div>
-              <label htmlFor="maxValue" className="mb-2 block text-sm font-medium">
+              <label
+                htmlFor="maxValue"
+                className="mb-2 block text-sm font-medium"
+              >
                 Valoare maximă
               </label>
 
@@ -209,6 +270,10 @@ const Inventory = () => {
                     <th scope="col" className="p-4">
                       Data achiziției
                     </th>
+
+                    <th scope="col" className="p-4">
+                      Acțiuni
+                    </th>
                   </tr>
                 </thead>
 
@@ -239,6 +304,30 @@ const Inventory = () => {
                       <td className="p-4 text-slate-600">
                         {item.purchaseDate}
                       </td>
+
+                      {/* actiunile disponibile pentru fiecare obiect */}
+                      <td className="p-4">
+                        <div className="flex flex-wrap gap-2">
+                          <Link
+                            to={`/inventory/${item.id}/edit`}
+                            aria-label={`Editează ${item.name}`}
+                            className="inline-flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-blue-600 hover:bg-blue-100"
+                          >
+                            <FiEdit2 />
+                            Editează
+                          </Link>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRequest(item)}
+                            aria-label={`Șterge ${item.name}`}
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-red-600 hover:bg-red-100"
+                          >
+                            <FiTrash2 />
+                            Șterge
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -257,6 +346,17 @@ const Inventory = () => {
             </p>
           </div>
         </div>
+      )}
+
+      {/* fereastra de confirmare a stergerii */}
+      {selectedItem && (
+        <ConfirmDialog
+          itemName={selectedItem.name}
+          onConfirm={handleConfirmDelete}
+          onCancel={handleCancelDelete}
+          deleting={deleting}
+          error={deleteError}
+        />
       )}
     </div>
   );
