@@ -22,8 +22,21 @@ function isValidCalendarDate(dateString) {
   );
 }
 
+function isValidPhoto(photo) {
+  if (photo === undefined || photo === null || photo === '') return true;
+  if (typeof photo !== 'string') return false;
+
+  const matches = photo.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!matches) return false;
+
+  const base64Data = matches[2];
+  const sizeInBytes = Buffer.byteLength(base64Data, 'base64');
+  const maxBytes = 2 * 1024 * 1024; // 2 MB
+  return sizeInBytes <= maxBytes;
+}
+
 function validateItem(req, res, next) {
-  const { name, serialNumber, value, category, purchaseDate } = req.body;
+  const { name, serialNumber, value, category, purchaseDate, photo } = req.body;
 
   if (!name || typeof name !== 'string' || name.trim() === '') {
     return res.status(400).json({ success: false, message: 'Numele obiectului este obligatoriu.' });
@@ -44,6 +57,10 @@ function validateItem(req, res, next) {
 
   if (!isValidCalendarDate(purchaseDate)) {
     return res.status(400).json({ success: false, message: 'Data achiziției trebuie să fie validă, în format YYYY-MM-DD.' });
+  }
+
+  if (!isValidPhoto(photo)) {
+    return res.status(400).json({ success: false, message: 'Fotografia trebuie să fie JPEG, PNG sau WebP și să nu depășească 2 MB.' });
   }
 
   next();
