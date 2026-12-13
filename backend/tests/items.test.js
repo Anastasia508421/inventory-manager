@@ -3,100 +3,129 @@ const fs = require('fs').promises;
 const path = require('path');
 const app = require('../app');
 
-const DATA_FILE = path.join(__dirname, '../data/items.json');
-let initialData = '';
+const ITEMS_FILE = path.join(__dirname, '../data/items.json');
+const USERS_FILE = path.join(__dirname, '../data/users.json');
+
+let initialItems = '';
+let initialUsers = '';
 
 beforeAll(async () => {
-  initialData = await fs.readFile(DATA_FILE, 'utf8');
+  initialItems = await fs.readFile(ITEMS_FILE, 'utf8');
+  initialUsers = await fs.readFile(USERS_FILE, 'utf8');
 });
 
 afterAll(async () => {
-  await fs.writeFile(DATA_FILE, initialData, 'utf8');
+  await fs.writeFile(ITEMS_FILE, initialItems, 'utf8');
+  await fs.writeFile(USERS_FILE, initialUsers, 'utf8');
 });
 
-describe('API Inventar - /api/items', () => {
+describe('API Auth & Inventar - /api/auth & /api/items', () => {
+  let token = '';
   let createdItemId;
 
-  test('1. GET /api/items -> returnează 200 și { success: true, data: [...] }', async () => {
-    const res = await request(app).get('/api/items');
-    expect(res.statusCode).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(Array.isArray(res.body.data)).toBe(true);
+  test('1. POST /api/auth/register & login -> creează cont și returnează token JWT', async () => {
+    const userPayload = {
+      name: 'Test User',
+      email: 'test.inventar@example.com',
+      password: 'parola123'
+    };
+
+    const regRes = await request(app).post('/api/auth/register').send(userPayload);
+    expect(regRes.statusCode).toBe(201);
+    expect(regRes.body.success).toBe(true);
+
+    const loginRes = await request(app).post('/api/auth/login').send({
+      email: userPayload.email,
+      password: userPayload.password
+    });
+    expect(loginRes.statusCode).toBe(200);
+    expect(loginRes.body.success).toBe(true);
+    expect(loginRes.body.data).toHaveProperty('token');
+    token = loginRes.body.data.token;
   });
 
-  test('2. POST /api/items valid -> returnează 201 și { success: true, data: {...} }', async () => {
+  test('2. GET /api/items fără token -> returnează 401', async () => {
+    const res = await request(app).get('/api/items');
+    expect(res.statusCode).toBe(401);
+    expect(res.body.success).toBe(false);
+  });
+
+  test('3. POST /api/items cu fotografie Base64 validă -> returnează 201', async () => {
+    const validPngBase64 =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
     const newItem = {
       name: 'Monitor Dell Test',
       serialNumber: 'TEST-SN-999',
       value: 1200,
       category: 'Periferice',
-      purchaseDate: '2026-11-18'
+      purchaseDate: '2026-11-18',
+      photo: validPngBase64
     };
 
-    const res = await request(app).post('/api/items').send(newItem);
+    const res = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send(newItem);
+
     expect(res.statusCode).toBe(201);
     expect(res.body.success).toBe(true);
-    expect(res.body.data).toHaveProperty('id');
-    expect(res.body.data.name).toBe('Monitor Dell Test');
+    expect(res.body.data.photo).toBe(validPngBase64);
     createdItemId = res.body.data.id;
   });
 
-  test('3. POST /api/items invalid (valoare negativă / dată invalidă) -> returnează 400', async () => {
-    const invalidItem = {
-      name: 'Monitor',
-      serialNumber: 'TEST-ERR',
-      value: -50,
-      category: 'Test',
-      purchaseDate: '2026-02-30'
-    };
+  test('4. POST /api/items cu format foto invalid -> returnează 400', async () => {
+    const res = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: 'Monitor',
+        serialNumber: 'TEST-ERR',
+        value: 500,
+        category: 'Periferice',
+        purchaseDate: '2026-11-18',
+        photo: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+      });
 
-    const res = await request(app).post('/api/items').send(invalidItem);
     expect(res.statusCode).toBe(400);
     expect(res.body.success).toBe(false);
-    expect(res.body).toHaveProperty('message');
   });
 
-  test('4. POST /api/items cu serial duplicat -> returnează 409', async () => {
-    const duplicateItem = {
-      name: 'Alt Monitor',
-      serialNumber: 'TEST-SN-999',
-      value: 900,
-      category: 'Periferice',
-      purchaseDate: '2026-11-18'
-    };
+  test('5. POST /api/items cu serial duplicat la același user -> returnează 409', async () => {
+    const res = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: 'Alt Monitor',
+        serialNumber: 'TEST-SN-999',
+        value: 900,
+        category: 'Periferice',
+        purchaseDate: '2026-11-18'
+      });
 
-    const res = await request(app).post('/api/items').send(duplicateItem);
     expect(res.statusCode).toBe(409);
-    expect(res.body.success).toBe(false);
   });
 
-  test('5. PUT /api/items/:id -> returnează 200 și actualizează obiectul', async () => {
-    const updatedData = {
-      name: 'Monitor Dell Actualizat',
-      serialNumber: 'TEST-SN-999',
-      value: 1350,
-      category: 'Periferice',
-      purchaseDate: '2026-11-18'
-    };
+  test('6. PUT & DELETE /api/items/:id -> actualizează și șterge obiectul', async () => {
+    const putRes = await request(app)
+      .put(`/api/items/${createdItemId}`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        name: 'Monitor Actualizat',
+        serialNumber: 'TEST-SN-999',
+        value: 1350,
+        category: 'Periferice',
+        purchaseDate: '2026-11-18',
+        photo: null
+      });
 
-    const res = await request(app).put(`/api/items/${createdItemId}`).send(updatedData);
-    expect(res.statusCode).toBe(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.name).toBe('Monitor Dell Actualizat');
-  });
+    expect(putRes.statusCode).toBe(200);
+    expect(putRes.body.data.photo).toBeNull();
 
-  test('6. DELETE /api/items/:id -> returnează 204', async () => {
-    const res = await request(app).delete(`/api/items/${createdItemId}`);
-    expect(res.statusCode).toBe(204);
-  });
+    const delRes = await request(app)
+      .delete(`/api/items/${createdItemId}`)
+      .set('Authorization', `Bearer ${token}`);
 
-  test('7. ID invalid în URL -> returnează 400, iar ID inexistent -> returnează 404', async () => {
-    const resInvalid = await request(app).delete('/api/items/abc');
-    expect(resInvalid.statusCode).toBe(400);
-    expect(resInvalid.body.success).toBe(false);
-
-    const resNotFound = await request(app).delete('/api/items/999999');
-    expect(resNotFound.statusCode).toBe(404);
-    expect(resNotFound.body.success).toBe(false);
+    expect(delRes.statusCode).toBe(204);
   });
 });

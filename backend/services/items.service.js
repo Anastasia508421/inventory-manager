@@ -17,19 +17,21 @@ async function writeItems(items) {
   await fs.writeFile(DATA_FILE, JSON.stringify(items, null, 2), 'utf8');
 }
 
-async function getAllItems() {
-  return await readItems();
+async function getAllItems(userId) {
+  const items = await readItems();
+  return items.filter((item) => item.userId === userId);
 }
 
-async function createItem(newItemData) {
+async function createItem(newItemData, userId) {
   const items = await readItems();
 
-  // Verificare serial duplicat -> eroare 409
   const exists = items.some(
-    (item) => item.serialNumber.toLowerCase() === newItemData.serialNumber.trim().toLowerCase()
+    (item) =>
+      item.userId === userId &&
+      item.serialNumber.toLowerCase() === newItemData.serialNumber.trim().toLowerCase()
   );
   if (exists) {
-    const error = new Error('Există deja un obiect cu acest număr de serie.');
+    const error = new Error('Există deja un obiect cu acest număr de serie în inventarul tău.');
     error.statusCode = 409;
     throw error;
   }
@@ -38,11 +40,13 @@ async function createItem(newItemData) {
 
   const newItem = {
     id: nextId,
+    userId,
     name: newItemData.name.trim(),
     serialNumber: newItemData.serialNumber.trim(),
     value: Number(newItemData.value),
     category: newItemData.category.trim(),
-    purchaseDate: newItemData.purchaseDate
+    purchaseDate: newItemData.purchaseDate,
+    photo: newItemData.photo || null
   };
 
   items.push(newItem);
@@ -50,9 +54,9 @@ async function createItem(newItemData) {
   return newItem;
 }
 
-async function updateItem(id, updatedData) {
+async function updateItem(id, updatedData, userId) {
   const items = await readItems();
-  const index = items.findIndex((item) => item.id === Number(id));
+  const index = items.findIndex((item) => item.id === Number(id) && item.userId === userId);
 
   if (index === -1) {
     const error = new Error('Obiectul nu a fost găsit.');
@@ -60,14 +64,14 @@ async function updateItem(id, updatedData) {
     throw error;
   }
 
-  // Verificare serial duplicat la alt obiect -> eroare 409
   const duplicateSerial = items.some(
     (item) =>
+      item.userId === userId &&
       item.id !== Number(id) &&
       item.serialNumber.toLowerCase() === updatedData.serialNumber.trim().toLowerCase()
   );
   if (duplicateSerial) {
-    const error = new Error('Alt obiect folosește deja acest număr de serie.');
+    const error = new Error('Alt obiect din inventarul tău folosește deja acest număr de serie.');
     error.statusCode = 409;
     throw error;
   }
@@ -78,16 +82,17 @@ async function updateItem(id, updatedData) {
     serialNumber: updatedData.serialNumber.trim(),
     value: Number(updatedData.value),
     category: updatedData.category.trim(),
-    purchaseDate: updatedData.purchaseDate
+    purchaseDate: updatedData.purchaseDate,
+    photo: updatedData.photo !== undefined ? (updatedData.photo || null) : items[index].photo
   };
 
   await writeItems(items);
   return items[index];
 }
 
-async function deleteItem(id) {
+async function deleteItem(id, userId) {
   const items = await readItems();
-  const index = items.findIndex((item) => item.id === Number(id));
+  const index = items.findIndex((item) => item.id === Number(id) && item.userId === userId);
 
   if (index === -1) {
     const error = new Error('Obiectul nu a fost găsit.');
