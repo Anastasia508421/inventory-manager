@@ -5,6 +5,7 @@ import {
   FiPackage,
   FiPlusCircle,
   FiFileText,
+  FiUpload,
 } from 'react-icons/fi';
 
 // optiunile din meniul lateral
@@ -23,6 +24,11 @@ const menuItems = [
     path: '/inventory/new',
     name: 'Adaugă obiect',
     icon: FiPlusCircle,
+  },
+  {
+    path: '/inventory/import',
+    name: 'Import inventar',
+    icon: FiUpload,
   },
   {
     path: '/reports',

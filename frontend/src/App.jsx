@@ -5,6 +5,7 @@ import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
 import ItemForm from './components/ItemForm';
 import Reports from './components/Reports';
+import ImportItems from './components/ImportItems';
 
 // pagina pentru rutele inexistente
 const Page = ({ title }) => {
@@ -36,6 +37,11 @@ const App = () => {
           <Route
             path="inventory/:id/edit"
             element={<ItemForm />}
+          />
+
+          <Route
+            path="inventory/import"
+            element={<ImportItems />}
           />
 
           <Route
