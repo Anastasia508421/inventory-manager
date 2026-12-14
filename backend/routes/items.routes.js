@@ -3,6 +3,14 @@ const router = express.Router();
 const itemsService = require('../services/items.service');
 const { validateId, validateItem } = require('../middleware/validateItem');
 
+function escapeCsvField(field) {
+  let str = String(field);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 // GET /api/items
 router.get('/', async (req, res, next) => {
   try {
@@ -19,10 +27,7 @@ router.get('/export.csv', async (req, res, next) => {
     const items = await itemsService.getAllItems(req.user.id);
     const headers = ['ID,Nume,Numar Serie,Valoare,Categorie,Data Achizitiei'];
     const rows = items.map((item) => {
-      const safeName = `"${String(item.name).replace(/"/g, '""')}"`;
-      const safeSerial = `"${String(item.serialNumber).replace(/"/g, '""')}"`;
-      const safeCategory = `"${String(item.category).replace(/"/g, '""')}"`;
-      return `${item.id},${safeName},${safeSerial},${item.value},${safeCategory},${item.purchaseDate}`;
+      return `${item.id},${escapeCsvField(item.name)},${escapeCsvField(item.serialNumber)},${item.value},${escapeCsvField(item.category)},${escapeCsvField(item.purchaseDate)}`;
     });
 
     const csvContent = '\uFEFF' + [headers, ...rows].join('\n');
