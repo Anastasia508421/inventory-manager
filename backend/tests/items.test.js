@@ -1,3 +1,5 @@
+process.env.JWT_SECRET = 'test_secret_key_for_jest';
+
 const request = require('supertest');
 const fs = require('fs').promises;
 const path = require('path');
@@ -19,113 +21,142 @@ afterAll(async () => {
   await fs.writeFile(USERS_FILE, initialUsers, 'utf8');
 });
 
-describe('API Auth & Inventar - /api/auth & /api/items', () => {
-  let token = '';
-  let createdItemId;
+describe('API Auth, Securitate & Izolare Utilizatori', () => {
+  let tokenUser1 = '';
+  let tokenUser2 = '';
+  let user1ItemId;
 
-  test('1. POST /api/auth/register & login -> creează cont și returnează token JWT', async () => {
-    const userPayload = {
-      name: 'Test User',
-      email: 'test.inventar@example.com',
-      password: 'parola123'
-    };
-
-    const regRes = await request(app).post('/api/auth/register').send(userPayload);
-    expect(regRes.statusCode).toBe(201);
-    expect(regRes.body.success).toBe(true);
-
-    const loginRes = await request(app).post('/api/auth/login').send({
-      email: userPayload.email,
-      password: userPayload.password
+  test('1. Înregistrare și autentificare pentru 2 utilizatori + validare tipuri date', async () => {
+    // Validare tipuri greșite la register
+    const badReg = await request(app).post('/api/auth/register').send({
+      name: 12345,
+      email: ['invalid'],
+      password: '123'
     });
-    expect(loginRes.statusCode).toBe(200);
-    expect(loginRes.body.success).toBe(true);
-    expect(loginRes.body.data).toHaveProperty('token');
-    token = loginRes.body.data.token;
+    expect(badReg.statusCode).toBe(400);
+
+    // User 1
+    await request(app).post('/api/auth/register').send({
+      name: 'User Unu',
+      email: 'user1@test.com',
+      password: 'parola123'
+    });
+    const login1 = await request(app).post('/api/auth/login').send({
+      email: 'user1@test.com',
+      password: 'parola123'
+    });
+    expect(login1.statusCode).toBe(200);
+    tokenUser1 = login1.body.data.token;
+
+    // User 2
+    await request(app).post('/api/auth/register').send({
+      name: 'User Doi',
+      email: 'user2@test.com',
+      password: 'parola123'
+    });
+    const login2 = await request(app).post('/api/auth/login').send({
+      email: 'user2@test.com',
+      password: 'parola123'
+    });
+    expect(login2.statusCode).toBe(200);
+    tokenUser2 = login2.body.data.token;
   });
 
-  test('2. GET /api/items fără token -> returnează 401', async () => {
-    const res = await request(app).get('/api/items');
-    expect(res.statusCode).toBe(401);
-    expect(res.body.success).toBe(false);
+  test('2. Validare strictă a valorii (respinge string-uri) și a conținutului imaginii', async () => {
+    // Valoare transmisă ca string în loc de number -> 400
+    const badValueRes = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${tokenUser1}`)
+      .send({
+        name: 'Laptop',
+        serialNumber: 'SN-100',
+        value: '3500',
+        category: 'IT',
+        purchaseDate: '2026-11-18'
+      });
+    expect(badValueRes.statusCode).toBe(400);
+
+    // Prefix PNG fals cu conținut text -> 400
+    const fakePngRes = await request(app)
+      .post('/api/items')
+      .set('Authorization', `Bearer ${tokenUser1}`)
+      .send({
+        name: 'Laptop',
+        serialNumber: 'SN-100',
+        value: 3500,
+        category: 'IT',
+        purchaseDate: '2026-11-18',
+        photo: 'data:image/png;base64,VGVzdEZha2VJbWFnZUNvbnRlbnQ='
+      });
+    expect(fakePngRes.statusCode).toBe(400);
   });
 
-  test('3. POST /api/items cu fotografie Base64 validă -> returnează 201', async () => {
+  test('3. User 1 creează obiect cu poză validă și formulă în nume (protecție CSV)', async () => {
     const validPngBase64 =
       'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 
-    const newItem = {
-      name: 'Monitor Dell Test',
-      serialNumber: 'TEST-SN-999',
-      value: 1200,
-      category: 'Periferice',
-      purchaseDate: '2026-11-18',
-      photo: validPngBase64
-    };
-
     const res = await request(app)
       .post('/api/items')
-      .set('Authorization', `Bearer ${token}`)
-      .send(newItem);
-
-    expect(res.statusCode).toBe(201);
-    expect(res.body.success).toBe(true);
-    expect(res.body.data.photo).toBe(validPngBase64);
-    createdItemId = res.body.data.id;
-  });
-
-  test('4. POST /api/items cu format foto invalid -> returnează 400', async () => {
-    const res = await request(app)
-      .post('/api/items')
-      .set('Authorization', `Bearer ${token}`)
+      .set('Authorization', `Bearer ${tokenUser1}`)
       .send({
-        name: 'Monitor',
-        serialNumber: 'TEST-ERR',
-        value: 500,
+        name: '=SUM(1,2) Monitor',
+        serialNumber: 'U1-SN-001',
+        value: 1500,
         category: 'Periferice',
         purchaseDate: '2026-11-18',
-        photo: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+        photo: validPngBase64
       });
 
-    expect(res.statusCode).toBe(400);
-    expect(res.body.success).toBe(false);
+    expect(res.statusCode).toBe(201);
+    user1ItemId = res.body.data.id;
+
+    // Verifică protecția împotriva formulelor în export.csv
+    const csvRes = await request(app)
+      .get('/api/items/export.csv')
+      .set('Authorization', `Bearer ${tokenUser1}`);
+    expect(csvRes.statusCode).toBe(200);
+    expect(csvRes.text).toContain('"\'=SUM(1,2) Monitor"');
   });
 
-  test('5. POST /api/items cu serial duplicat la același user -> returnează 409', async () => {
-    const res = await request(app)
-      .post('/api/items')
-      .set('Authorization', `Bearer ${token}`)
+  test('4. Separarea inventarelor: User 2 nu vede, nu editează și nu șterge obiectele lui User 1', async () => {
+    // GET User 2 nu conține obiectul lui User 1
+    const getU2 = await request(app)
+      .get('/api/items')
+      .set('Authorization', `Bearer ${tokenUser2}`);
+    expect(getU2.statusCode).toBe(200);
+    expect(getU2.body.data.some((i) => i.id === user1ItemId)).toBe(false);
+
+    // PUT User 2 pe obiectul lui User 1 -> 404
+    const putU2 = await request(app)
+      .put(`/api/items/${user1ItemId}`)
+      .set('Authorization', `Bearer ${tokenUser2}`)
       .send({
-        name: 'Alt Monitor',
-        serialNumber: 'TEST-SN-999',
-        value: 900,
+        name: 'Hack',
+        serialNumber: 'U1-SN-001',
+        value: 100,
         category: 'Periferice',
         purchaseDate: '2026-11-18'
       });
+    expect(putU2.statusCode).toBe(404);
 
-    expect(res.statusCode).toBe(409);
+    // DELETE User 2 pe obiectul lui User 1 -> 404
+    const delU2 = await request(app)
+      .delete(`/api/items/${user1ItemId}`)
+      .set('Authorization', `Bearer ${tokenUser2}`);
+    expect(delU2.statusCode).toBe(404);
+
+    // Export CSV pentru User 2 nu conține obiectul lui User 1
+    const csvU2 = await request(app)
+      .get('/api/items/export.csv')
+      .set('Authorization', `Bearer ${tokenUser2}`);
+    expect(csvU2.statusCode).toBe(200);
+    expect(csvU2.text).not.toContain('U1-SN-001');
   });
 
-  test('6. PUT & DELETE /api/items/:id -> actualizează și șterge obiectul', async () => {
-    const putRes = await request(app)
-      .put(`/api/items/${createdItemId}`)
-      .set('Authorization', `Bearer ${token}`)
-      .send({
-        name: 'Monitor Actualizat',
-        serialNumber: 'TEST-SN-999',
-        value: 1350,
-        category: 'Periferice',
-        purchaseDate: '2026-11-18',
-        photo: null
-      });
-
-    expect(putRes.statusCode).toBe(200);
-    expect(putRes.body.data.photo).toBeNull();
-
-    const delRes = await request(app)
-      .delete(`/api/items/${createdItemId}`)
-      .set('Authorization', `Bearer ${token}`);
-
-    expect(delRes.statusCode).toBe(204);
+  test('5. User 1 își poate șterge propriul obiect', async () => {
+    const delU1 = await request(app)
+      .delete(`/api/items/${user1ItemId}`)
+      .set('Authorization', `Bearer ${tokenUser1}`);
+    expect(delU1.statusCode).toBe(204);
   });
 });

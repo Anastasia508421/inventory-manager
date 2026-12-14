@@ -6,7 +6,14 @@ const authService = require('../services/auth.service');
 router.post('/register', async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
-    if (!name || !name.trim() || !email || !email.includes('@') || !password || password.length < 6) {
+    if (
+      typeof name !== 'string' ||
+      name.trim() === '' ||
+      typeof email !== 'string' ||
+      !email.includes('@') ||
+      typeof password !== 'string' ||
+      password.length < 6
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Numele, un email valid și o parolă de minim 6 caractere sunt obligatorii.'
@@ -24,7 +31,12 @@ router.post('/register', async (req, res, next) => {
 router.post('/login', async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password) {
+    if (
+      typeof email !== 'string' ||
+      email.trim() === '' ||
+      typeof password !== 'string' ||
+      password === ''
+    ) {
       return res.status(400).json({
         success: false,
         message: 'Email-ul și parola sunt obligatorii.'

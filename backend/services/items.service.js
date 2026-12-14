@@ -1,5 +1,6 @@
 const fs = require('fs').promises;
 const path = require('path');
+const { enqueueWrite } = require('../utils/fileQueue');
 
 const DATA_FILE = path.join(__dirname, '../data/items.json');
 
@@ -23,85 +24,91 @@ async function getAllItems(userId) {
 }
 
 async function createItem(newItemData, userId) {
-  const items = await readItems();
+  return enqueueWrite(DATA_FILE, async () => {
+    const items = await readItems();
 
-  const exists = items.some(
-    (item) =>
-      item.userId === userId &&
-      item.serialNumber.toLowerCase() === newItemData.serialNumber.trim().toLowerCase()
-  );
-  if (exists) {
-    const error = new Error('Există deja un obiect cu acest număr de serie în inventarul tău.');
-    error.statusCode = 409;
-    throw error;
-  }
+    const exists = items.some(
+      (item) =>
+        item.userId === userId &&
+        item.serialNumber.toLowerCase() === newItemData.serialNumber.trim().toLowerCase()
+    );
+    if (exists) {
+      const error = new Error('Există deja un obiect cu acest număr de serie în inventarul tău.');
+      error.statusCode = 409;
+      throw error;
+    }
 
-  const nextId = items.length > 0 ? Math.max(...items.map((i) => i.id)) + 1 : 1;
+    const nextId = items.length > 0 ? Math.max(...items.map((i) => i.id)) + 1 : 1;
 
-  const newItem = {
-    id: nextId,
-    userId,
-    name: newItemData.name.trim(),
-    serialNumber: newItemData.serialNumber.trim(),
-    value: Number(newItemData.value),
-    category: newItemData.category.trim(),
-    purchaseDate: newItemData.purchaseDate,
-    photo: newItemData.photo || null
-  };
+    const newItem = {
+      id: nextId,
+      userId,
+      name: newItemData.name.trim(),
+      serialNumber: newItemData.serialNumber.trim(),
+      value: newItemData.value,
+      category: newItemData.category.trim(),
+      purchaseDate: newItemData.purchaseDate,
+      photo: newItemData.photo || null
+    };
 
-  items.push(newItem);
-  await writeItems(items);
-  return newItem;
+    items.push(newItem);
+    await writeItems(items);
+    return newItem;
+  });
 }
 
 async function updateItem(id, updatedData, userId) {
-  const items = await readItems();
-  const index = items.findIndex((item) => item.id === Number(id) && item.userId === userId);
+  return enqueueWrite(DATA_FILE, async () => {
+    const items = await readItems();
+    const index = items.findIndex((item) => item.id === Number(id) && item.userId === userId);
 
-  if (index === -1) {
-    const error = new Error('Obiectul nu a fost găsit.');
-    error.statusCode = 404;
-    throw error;
-  }
+    if (index === -1) {
+      const error = new Error('Obiectul nu a fost găsit.');
+      error.statusCode = 404;
+      throw error;
+    }
 
-  const duplicateSerial = items.some(
-    (item) =>
-      item.userId === userId &&
-      item.id !== Number(id) &&
-      item.serialNumber.toLowerCase() === updatedData.serialNumber.trim().toLowerCase()
-  );
-  if (duplicateSerial) {
-    const error = new Error('Alt obiect din inventarul tău folosește deja acest număr de serie.');
-    error.statusCode = 409;
-    throw error;
-  }
+    const duplicateSerial = items.some(
+      (item) =>
+        item.userId === userId &&
+        item.id !== Number(id) &&
+        item.serialNumber.toLowerCase() === updatedData.serialNumber.trim().toLowerCase()
+    );
+    if (duplicateSerial) {
+      const error = new Error('Alt obiect din inventarul tău folosește deja acest număr de serie.');
+      error.statusCode = 409;
+      throw error;
+    }
 
-  items[index] = {
-    ...items[index],
-    name: updatedData.name.trim(),
-    serialNumber: updatedData.serialNumber.trim(),
-    value: Number(updatedData.value),
-    category: updatedData.category.trim(),
-    purchaseDate: updatedData.purchaseDate,
-    photo: updatedData.photo !== undefined ? (updatedData.photo || null) : items[index].photo
-  };
+    items[index] = {
+      ...items[index],
+      name: updatedData.name.trim(),
+      serialNumber: updatedData.serialNumber.trim(),
+      value: updatedData.value,
+      category: updatedData.category.trim(),
+      purchaseDate: updatedData.purchaseDate,
+      photo: updatedData.photo !== undefined ? updatedData.photo || null : items[index].photo
+    };
 
-  await writeItems(items);
-  return items[index];
+    await writeItems(items);
+    return items[index];
+  });
 }
 
 async function deleteItem(id, userId) {
-  const items = await readItems();
-  const index = items.findIndex((item) => item.id === Number(id) && item.userId === userId);
+  return enqueueWrite(DATA_FILE, async () => {
+    const items = await readItems();
+    const index = items.findIndex((item) => item.id === Number(id) && item.userId === userId);
 
-  if (index === -1) {
-    const error = new Error('Obiectul nu a fost găsit.');
-    error.statusCode = 404;
-    throw error;
-  }
+    if (index === -1) {
+      const error = new Error('Obiectul nu a fost găsit.');
+      error.statusCode = 404;
+      throw error;
+    }
 
-  items.splice(index, 1);
-  await writeItems(items);
+    items.splice(index, 1);
+    await writeItems(items);
+  });
 }
 
 module.exports = {
