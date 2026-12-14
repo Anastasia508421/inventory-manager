@@ -1,8 +1,9 @@
 
 import { useState, useEffect } from 'react';
-import { FiPrinter, FiDownload } from 'react-icons/fi';
+import { FiPrinter, FiDownload, FiFileText } from 'react-icons/fi';
 import { getItems } from '../services/itemsApi';
 import { formatValue } from '../utils/items';
+import { exportPDF } from '../utils/pdf';
 import { API_URL } from '../config';
 
 const Reports = () => {
@@ -10,6 +11,7 @@ const Reports = () => {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [pdfError, setPdfError] = useState('');
 
   // preluam obiectele de la server
   useEffect(() => {
@@ -26,6 +28,17 @@ const Reports = () => {
 
     loadItems();
   }, []);
+
+  // generam raportul pdf
+  const handleExportPDF = () => {
+    setPdfError('');
+
+    try {
+      exportPDF(items);
+    } catch {
+      setPdfError('Raportul PDF nu a putut fi generat.');
+    }
+  };
 
   return (
     <div>
@@ -77,7 +90,26 @@ const Reports = () => {
               <FiDownload />
               Export CSV
             </a>
+
+            <button
+              type="button"
+              onClick={handleExportPDF}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-red-600 px-5 py-3 font-medium text-white hover:bg-red-700"
+            >
+              <FiFileText />
+              Export PDF
+            </button>
           </div>
+
+          {/* mesajul de eroare pentru exportul pdf */}
+          {pdfError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg bg-red-100 p-4 text-red-700 print:hidden"
+            >
+              {pdfError}
+            </p>
+          )}
 
           {/* raportul html */}
           <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm print:mt-0 print:border-0 print:p-0 print:shadow-none">

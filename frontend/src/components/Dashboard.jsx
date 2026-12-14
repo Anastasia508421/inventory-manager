@@ -1,6 +1,8 @@
 
 import { useState, useEffect } from 'react';
 import { FiPackage, FiCreditCard, FiLayers, FiStar } from 'react-icons/fi';
+import 'chart.js/auto';
+import { Bar } from 'react-chartjs-2';
 import { getItems } from '../services/itemsApi';
 import { formatValue } from '../utils/items';
 
@@ -29,11 +31,12 @@ const Dashboard = () => {
   // calculam statisticile inventarului
   const totalItems = items.length;
   const totalValue = items.reduce((sum, item) => sum + item.value, 0);
-  const totalCategories = new Set(items.map((item) => item.category)).size;
+  const categories = [...new Set(items.map((item) => item.category))];
+  const totalCategories = categories.length;
   const valuableItems = items.filter((item) => item.value > 500).length;
 
   // formatam valoarea totala
-const formattedValue = formatValue(totalValue);
+  const formattedValue = formatValue(totalValue);
 
   // datele afisate in carduri
   const stats = [
@@ -63,6 +66,48 @@ const formattedValue = formatValue(totalValue);
     },
   ];
 
+  // calculam numarul obiectelor din fiecare categorie
+  const countData = {
+    labels: categories,
+    datasets: [
+      {
+        label: 'Număr de obiecte',
+        data: categories.map(
+          (category) =>
+            items.filter((item) => item.category === category).length
+        ),
+        backgroundColor: '#2563eb',
+      },
+    ],
+  };
+
+  // calculam valoarea obiectelor din fiecare categorie
+  const valueData = {
+    labels: categories,
+    datasets: [
+      {
+        label: 'Valoare (RON)',
+        data: categories.map((category) =>
+          items
+            .filter((item) => item.category === category)
+            .reduce((sum, item) => sum + item.value, 0)
+        ),
+        backgroundColor: '#16a34a',
+      },
+    ],
+  };
+
+  // configuram graficele
+  const chartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      y: {
+        beginAtZero: true,
+      },
+    },
+  };
+
   return (
     <div>
       <h1 className="text-3xl font-bold text-slate-800">
@@ -82,14 +127,17 @@ const formattedValue = formatValue(totalValue);
 
       {/* mesajul de eroare */}
       {error && (
-        <p role="alert" className="mt-6 rounded-lg bg-red-100 p-4 text-red-700">
+        <p
+          role="alert"
+          className="mt-6 rounded-lg bg-red-100 p-4 text-red-700"
+        >
           {error}
         </p>
       )}
 
-      {/* afisam statisticile daca datele au fost incarcate */}
       {!loading && !error && (
         <>
+          {/* afisam cardurile cu statistici */}
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {stats.map(({ title, value, icon: Icon, color }) => (
               <div
@@ -110,6 +158,41 @@ const formattedValue = formatValue(totalValue);
               </div>
             ))}
           </div>
+
+          {/* afisam graficele daca exista obiecte */}
+          {items.length > 0 && (
+            <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h2 className="mb-4 text-lg font-bold text-slate-800">
+                  Numărul obiectelor pe categorii
+                </h2>
+
+                <div className="relative h-72">
+                  <Bar
+                    data={countData}
+                    options={chartOptions}
+                    aria-label="Numărul obiectelor pe categorii"
+                    role="img"
+                  />
+                </div>
+              </div>
+
+              <div className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h2 className="mb-4 text-lg font-bold text-slate-800">
+                  Valoarea obiectelor pe categorii
+                </h2>
+
+                <div className="relative h-72">
+                  <Bar
+                    data={valueData}
+                    options={chartOptions}
+                    aria-label="Valoarea obiectelor pe categorii"
+                    role="img"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* mesajul pentru inventarul gol */}
           {items.length === 0 && (
