@@ -4,7 +4,7 @@ import { useAuth } from '../context/useAuth';
 
 // protejam paginile aplicatiei
 const ProtectedRoute = () => {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, session } = useAuth();
   const location = useLocation();
 
   if (!isAuthenticated) {
@@ -17,7 +17,7 @@ const ProtectedRoute = () => {
     );
   }
 
-  return <Outlet />;
+  return <Outlet key={session.token} />;
 };
 
 export default ProtectedRoute;
