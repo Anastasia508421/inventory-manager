@@ -1,5 +1,8 @@
 
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import AuthProvider from './context/AuthProvider';
+import ProtectedRoute from './components/ProtectedRoute';
+import AuthForm from './components/AuthForm';
 import Layout from './components/Layout';
 import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
@@ -20,41 +23,60 @@ const Page = ({ title }) => {
 const App = () => {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Layout />}>
-          <Route index element={<Dashboard />} />
+      <AuthProvider>
+        <Routes>
 
+          {/* rutele publice */}
           <Route
-            path="inventory"
-            element={<Inventory />}
+            path="/login"
+            element={<AuthForm key="login" />}
           />
 
           <Route
-            path="inventory/new"
-            element={<ItemForm />}
+            path="/register"
+            element={<AuthForm key="register" isRegister />}
           />
 
-          <Route
-            path="inventory/:id/edit"
-            element={<ItemForm />}
-          />
+          {/* rutele protejate */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/" element={<Layout />}>
 
-          <Route
-            path="inventory/import"
-            element={<ImportItems />}
-          />
+              <Route index element={<Dashboard />} />
 
-          <Route
-            path="reports"
-            element={<Reports />}
-          />
+              <Route
+                path="inventory"
+                element={<Inventory />}
+              />
 
-          <Route
-            path="*"
-            element={<Page title="Pagina nu a fost găsită" />}
-          />
-        </Route>
-      </Routes>
+              <Route
+                path="inventory/new"
+                element={<ItemForm />}
+              />
+
+              <Route
+                path="inventory/:id/edit"
+                element={<ItemForm />}
+              />
+
+              <Route
+                path="inventory/import"
+                element={<ImportItems />}
+              />
+
+              <Route
+                path="reports"
+                element={<Reports />}
+              />
+
+              <Route
+                path="*"
+                element={<Page title="Pagina nu a fost găsită" />}
+              />
+
+            </Route>
+          </Route>
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 };

@@ -1,9 +1,18 @@
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FiSearch, FiEdit2, FiTrash2 } from 'react-icons/fi';
+import {
+  FiSearch,
+  FiEdit2,
+  FiTrash2,
+  FiImage,
+} from 'react-icons/fi';
 import { getItems, deleteItem } from '../services/itemsApi';
-import { filterItems, sortItems, formatValue } from '../utils/items';
+import {
+  filterItems,
+  sortItems,
+  formatValue,
+} from '../utils/items';
 import ConfirmDialog from './ConfirmDialog';
 
 const Inventory = () => {
@@ -43,7 +52,9 @@ const Inventory = () => {
   // schimbam coloana sau directia de sortare
   const handleSort = (column) => {
     if (sortBy === column) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      setSortDirection(
+        sortDirection === 'asc' ? 'desc' : 'asc'
+      );
     } else {
       setSortBy(column);
       setSortDirection('asc');
@@ -53,6 +64,7 @@ const Inventory = () => {
   // afisam sageata pentru coloana sortata
   const sortArrow = (column) => {
     if (sortBy !== column) return '↕';
+
     return sortDirection === 'asc' ? '↑' : '↓';
   };
 
@@ -72,9 +84,7 @@ const Inventory = () => {
 
   // stergem obiectul dupa confirmare
   const handleConfirmDelete = async () => {
-    if (!selectedItem || deleting) {
-      return;
-    }
+    if (!selectedItem || deleting) return;
 
     setDeleting(true);
     setDeleteError('');
@@ -105,11 +115,24 @@ const Inventory = () => {
     Number(minValue) > Number(maxValue);
 
   // filtram si sortam obiectele
-  const filteredItems = filterItems(items, search, minValue, maxValue);
-  const visibleItems = sortItems(filteredItems, sortBy, sortDirection);
+  const filteredItems = filterItems(
+    items,
+    search,
+    minValue,
+    maxValue
+  );
+
+  const visibleItems = sortItems(
+    filteredItems,
+    sortBy,
+    sortDirection
+  );
 
   // calculam valoarea totala a inventarului
-  const totalValue = items.reduce((sum, item) => sum + item.value, 0);
+  const totalValue = items.reduce(
+    (sum, item) => sum + item.value,
+    0
+  );
 
   return (
     <div>
@@ -208,8 +231,12 @@ const Inventory = () => {
 
           {/* mesajul pentru intervalul gresit */}
           {invalidRange && (
-            <p role="alert" className="mb-4 text-sm text-red-600">
-              Valoarea minimă nu poate fi mai mare decât valoarea maximă.
+            <p
+              role="alert"
+              className="mb-4 text-sm text-red-600"
+            >
+              Valoarea minimă nu poate fi mai mare decât
+              valoarea maximă.
             </p>
           )}
 
@@ -221,23 +248,31 @@ const Inventory = () => {
           )}
 
           {/* mesajul pentru cautarea fara rezultate */}
-          {!invalidRange && items.length > 0 && visibleItems.length === 0 && (
-            <p className="py-6 text-center text-slate-500">
-              Nu au fost găsite obiecte care să corespundă filtrelor.
-            </p>
-          )}
+          {!invalidRange &&
+            items.length > 0 &&
+            visibleItems.length === 0 && (
+              <p className="py-6 text-center text-slate-500">
+                Nu au fost găsite obiecte care să corespundă
+                filtrelor.
+              </p>
+            )}
 
           {/* tabelul cu obiecte */}
           {!invalidRange && visibleItems.length > 0 && (
             <>
               <p className="mb-3 text-sm text-slate-500">
-                Obiectele cu valoarea peste 500 RON sunt evidențiate cu galben.
+                Obiectele cu valoarea peste 500 RON sunt
+                evidențiate cu galben.
               </p>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
                   <thead className="bg-slate-100 text-slate-600">
                     <tr>
+                      <th scope="col" className="p-4">
+                        Fotografie
+                      </th>
+
                       <th scope="col" className="p-4">
                         <button
                           type="button"
@@ -251,10 +286,14 @@ const Inventory = () => {
                       <th scope="col" className="p-4">
                         <button
                           type="button"
-                          onClick={() => handleSort('serialNumber')}
+                          onClick={() =>
+                            handleSort('serialNumber')
+                          }
                           className="cursor-pointer hover:text-blue-600"
                         >
-                          Număr de serie {sortArrow('serialNumber')}
+                          Număr de serie
+                          {' '}
+                          {sortArrow('serialNumber')}
                         </button>
                       </th>
 
@@ -293,6 +332,26 @@ const Inventory = () => {
                             : 'hover:bg-slate-50'
                         }`}
                       >
+
+                        {/* afisam fotografia obiectului */}
+                        <td className="p-4">
+                          {item.photo ? (
+                            <img
+                              src={item.photo}
+                              alt={`Fotografie ${item.name}`}
+                              className="h-16 w-16 rounded-lg border border-slate-200 bg-white object-contain"
+                            />
+                          ) : (
+                            <div
+                              role="img"
+                              aria-label="Fără fotografie"
+                              className="flex h-16 w-16 items-center justify-center rounded-lg border border-slate-200 bg-slate-100"
+                            >
+                              <FiImage className="text-2xl text-slate-400" />
+                            </div>
+                          )}
+                        </td>
+
                         <td className="p-4 font-medium text-slate-800">
                           {item.name}
                         </td>
@@ -329,7 +388,9 @@ const Inventory = () => {
 
                             <button
                               type="button"
-                              onClick={() => handleDeleteRequest(item)}
+                              onClick={() =>
+                                handleDeleteRequest(item)
+                              }
                               aria-label={`Șterge ${item.name}`}
                               className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-red-600 hover:bg-red-100"
                             >
@@ -349,7 +410,8 @@ const Inventory = () => {
           {/* afisam numarul de obiecte si totalul */}
           <div className="mt-5 flex flex-wrap justify-between gap-3">
             <p className="text-sm text-slate-500">
-              Obiecte afișate: {invalidRange ? 0 : visibleItems.length} din {items.length}
+              Obiecte afișate: {invalidRange ? 0 : visibleItems.length}
+              {' '}din {items.length}
             </p>
 
             <p className="font-bold text-slate-800">

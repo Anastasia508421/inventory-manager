@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { FiUpload } from 'react-icons/fi';
 import { createItem } from '../services/itemsApi';
+import { loadSession } from '../services/authApi';
 import {
   validateItemForm,
   formToPayload,
@@ -31,6 +32,13 @@ const ImportItems = () => {
       return;
     }
 
+    const session = loadSession();
+
+    if (!session) {
+      setError('Autentifică-te pentru a importa obiectele.');
+      return;
+    }
+
     setImporting(true);
 
     try {
@@ -48,6 +56,13 @@ const ImportItems = () => {
 
       // parcurgem obiectele din fisier
       for (const [index, item] of items.entries()) {
+
+        // verificam daca sesiunea este neschimbata
+        if (loadSession()?.token !== session.token) {
+          setError('Sesiunea s-a modificat sau a expirat. Importul a fost oprit.');
+          break;
+        }
+
         // verificam tipurile datelor
         if (
           !item ||
@@ -79,9 +94,15 @@ const ImportItems = () => {
           continue;
         }
 
+        // pregatim obiectul impreuna cu fotografia
+        const payload = {
+          ...formToPayload(form),
+          photo: item.photo ?? null,
+        };
+
         // salvam obiectul prin api
         try {
-          await createItem(formToPayload(form));
+          await createItem(payload);
           imported++;
         } catch (err) {
           failed.push(
@@ -90,6 +111,11 @@ const ImportItems = () => {
               'Obiectul nu a putut fi importat.'
             }`
           );
+
+          if (err.response?.status === 401) {
+            setError('Sesiunea nu mai este validă. Importul a fost oprit.');
+            break;
+          }
         }
       }
 
@@ -97,6 +123,7 @@ const ImportItems = () => {
       setResult({
         imported,
         failed,
+        remaining: items.length - imported - failed.length,
       });
     } catch {
       setError('Fișierul JSON nu este valid sau nu poate fi citit.');
@@ -173,6 +200,12 @@ const ImportItems = () => {
                   ))}
                 </ul>
               </div>
+            )}
+
+            {result.remaining > 0 && (
+              <p className="rounded-lg bg-amber-100 p-4 text-amber-700">
+                Obiecte neprocesate: {result.remaining}
+              </p>
             )}
           </div>
         )}

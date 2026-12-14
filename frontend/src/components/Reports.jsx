@@ -1,10 +1,9 @@
 
 import { useState, useEffect } from 'react';
 import { FiPrinter, FiDownload, FiFileText } from 'react-icons/fi';
-import { getItems } from '../services/itemsApi';
+import { getItems, exportCSV } from '../services/itemsApi';
 import { formatValue } from '../utils/items';
 import { exportPDF } from '../utils/pdf';
-import { API_URL } from '../config';
 
 const Reports = () => {
   // starea inventarului
@@ -12,6 +11,8 @@ const Reports = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [pdfError, setPdfError] = useState('');
+  const [csvError, setCsvError] = useState('');
+  const [exportingCSV, setExportingCSV] = useState(false);
 
   // preluam obiectele de la server
   useEffect(() => {
@@ -28,6 +29,33 @@ const Reports = () => {
 
     loadItems();
   }, []);
+
+  // descarcam fisierul csv
+  const handleExportCSV = async () => {
+    setCsvError('');
+    setExportingCSV(true);
+
+    try {
+      const file = await exportCSV();
+
+      // cream un link temporar pentru descarcare
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = 'inventar.csv';
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(url);
+    } catch {
+      setCsvError('Fișierul CSV nu a putut fi descărcat.');
+    } finally {
+      setExportingCSV(false);
+    }
+  };
 
   // generam raportul pdf
   const handleExportPDF = () => {
@@ -83,13 +111,18 @@ const Reports = () => {
               Tipărește raportul
             </button>
 
-            <a
-              href={`${API_URL}/api/items/export.csv`}
-              className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-5 py-3 font-medium text-white hover:bg-green-700"
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              disabled={exportingCSV}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-green-600 px-5 py-3 font-medium text-white hover:bg-green-700 disabled:opacity-50"
             >
               <FiDownload />
-              Export CSV
-            </a>
+
+              {exportingCSV
+                ? 'Se descarcă...'
+                : 'Export CSV'}
+            </button>
 
             <button
               type="button"
@@ -100,6 +133,16 @@ const Reports = () => {
               Export PDF
             </button>
           </div>
+
+          {/* mesajul de eroare pentru exportul csv */}
+          {csvError && (
+            <p
+              role="alert"
+              className="mt-4 rounded-lg bg-red-100 p-4 text-red-700 print:hidden"
+            >
+              {csvError}
+            </p>
+          )}
 
           {/* mesajul de eroare pentru exportul pdf */}
           {pdfError && (
