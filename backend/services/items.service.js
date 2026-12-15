@@ -2,7 +2,8 @@ const fs = require('fs').promises;
 const path = require('path');
 const { enqueueWrite } = require('../utils/fileQueue');
 
-const DATA_FILE = path.join(__dirname, '../data/items.json');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '../data');
+const DATA_FILE = path.join(DATA_DIR, 'items.json');
 
 async function readItems() {
   try {
@@ -15,6 +16,7 @@ async function readItems() {
 }
 
 async function writeItems(items) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.writeFile(DATA_FILE, JSON.stringify(items, null, 2), 'utf8');
 }
 

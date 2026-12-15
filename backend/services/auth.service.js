@@ -4,7 +4,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { enqueueWrite } = require('../utils/fileQueue');
 
-const USERS_FILE = path.join(__dirname, '../data/users.json');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, '../data');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
 async function readUsers() {
   try {
@@ -17,6 +18,7 @@ async function readUsers() {
 }
 
 async function writeUsers(users) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
   await fs.writeFile(USERS_FILE, JSON.stringify(users, null, 2), 'utf8');
 }
 
