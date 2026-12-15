@@ -16,6 +16,11 @@ app.use(
 );
 app.use(express.json({ limit: '3mb' }));
 
+// Verificare stare server (health check)
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ success: true, message: 'API online' });
+});
+
 // Rute publice de autentificare
 app.use('/api/auth', authRoutes);
 
