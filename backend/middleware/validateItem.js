@@ -13,8 +13,10 @@ function isValidCalendarDate(dateString) {
   if (typeof dateString !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
     return false;
   }
+
   const [year, month, day] = dateString.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day));
+
   return (
     date.getUTCFullYear() === year &&
     date.getUTCMonth() === month - 1 &&
@@ -26,6 +28,7 @@ function hasValidImageMagicBytes(buffer, mimeType) {
   if (mimeType === 'jpeg') {
     return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
   }
+
   if (mimeType === 'png') {
     return (
       buffer.length >= 8 &&
@@ -39,6 +42,7 @@ function hasValidImageMagicBytes(buffer, mimeType) {
       buffer[7] === 0x0a
     );
   }
+
   if (mimeType === 'webp') {
     return (
       buffer.length >= 12 &&
@@ -46,6 +50,7 @@ function hasValidImageMagicBytes(buffer, mimeType) {
       buffer.toString('ascii', 8, 12) === 'WEBP'
     );
   }
+
   return false;
 }
 
@@ -67,14 +72,20 @@ function isValidPhoto(photo) {
 }
 
 function validateItem(req, res, next) {
-  const { name, serialNumber, value, category, purchaseDate, photo } = req.body;
+  const { name, serialNumber, value, category, purchaseDate, photo } = req.body ?? {};
 
   if (typeof name !== 'string' || name.trim() === '') {
-    return res.status(400).json({ success: false, message: 'Numele obiectului este obligatoriu.' });
+    return res.status(400).json({
+      success: false,
+      message: 'Numele obiectului este obligatoriu.'
+    });
   }
 
   if (typeof serialNumber !== 'string' || serialNumber.trim() === '') {
-    return res.status(400).json({ success: false, message: 'Numărul de serie este obligatoriu.' });
+    return res.status(400).json({
+      success: false,
+      message: 'Numărul de serie este obligatoriu.'
+    });
   }
 
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
@@ -85,7 +96,10 @@ function validateItem(req, res, next) {
   }
 
   if (typeof category !== 'string' || category.trim() === '') {
-    return res.status(400).json({ success: false, message: 'Categoria este obligatorie.' });
+    return res.status(400).json({
+      success: false,
+      message: 'Categoria este obligatorie.'
+    });
   }
 
   if (!isValidCalendarDate(purchaseDate)) {
