@@ -5,7 +5,8 @@ const authService = require('../services/auth.service');
 // POST /api/auth/register
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body ?? {};
+
     if (
       typeof name !== 'string' ||
       name.trim() === '' ||
@@ -30,7 +31,8 @@ router.post('/register', async (req, res, next) => {
 // POST /api/auth/login
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
+
     if (
       typeof email !== 'string' ||
       email.trim() === '' ||
